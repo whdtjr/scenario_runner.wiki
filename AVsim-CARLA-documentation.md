@@ -4,11 +4,11 @@
 * [기존의 CARLA scenario_runner와 달라진 점](#기존의-CARLA-scenario_runner와-달라진-점)
 * [server parameter 변경](#server-parameter-변경)
 * [센서 data 전송 방법](#센서-data-전송-방법)
-* scenario for this scenario runner
-* 날씨 변경
-* 카메라 시점 변경
-* 전체적인 코드 변경 사항
-* issue list
+* [scenario for this scenario runner](#scenario-for-this-scenario-runner)
+* [날씨 변경](#날씨-변경)
+* [카메라 시점 변경](#카메라-시점-변경)
+* [전체적인 코드 변경 사항](#전체적인-코드-변경-사항)
+* [issue list](#issue-list)
 
 
 # 시작하기
@@ -94,5 +94,84 @@ python config.py -ResX=(number) -ResY=(number)
 
 해당 시나리오대로 진행하기 위해서 manual_control.py의 game_loop 함수를 수정하였습니다.
 
-* game_loop
-우선 wheel control로 수동 주행을 해야 하기 때문에 game_loop에서 dualControl 클래스를 추가하였습니다.
+## game_loop 및 scenario 관련 수정 사항
+
+* wheel control로 수동 주행을 해야 하기 때문에 game_loop에서 dualControl 클래스를 추가하였습니다.
+
+* scenario로 진입하게 되면 컨트롤에 의한 영향을 없애기 위해서 keyBoardControl 클래스를 이용하게 됩니다.
+
+* scenario_runner/manual_control.py와 CARLA0915/PythonAPI/examples/manual_control_steeringwheel.py를 참고하여 만들었습니다.
+
+* keyBoardControl에서 측정이 필요한 brake 값을 받아오기 위해서 dualControl의 brake 처리 함수를 추가하였습니다.
+
+* 수동 주행의 경우 일반적인 상황에서는 scenario로 들어가기 위한 신호를 받지만 N키를 누를 시 scenario로 바로 진입합니다.
+
+* world class의 경우 스폰 지점, 차량 및 센서 data 등을 다루는 클래스인데 scenario로 들어갈 경우 스폰 지점 및 차량 등이 모두 지정된 것들로 변경되기 때문에
+새로운 ScenarioWorld 클래스를 추가하였습니다.
+
+# 날씨 변경
+
+날씨는 global 함수를 이용하여 next_weather()로 변경할 수 있습니다.
+```python
+
+self._weather_presets = find_weather_presets() # 함수 변수
+self._weather_index = 0 # index 변수
+
+def find_weather_presets():
+    rgx = re.compile('.+?(?:(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])|$)')
+    name = lambda x: ' '.join(m.group(0) for m in rgx.finditer(x))
+    presets = [x for x in dir(carla.WeatherParameters) if re.match('[A-Z].+', x)]
+    return [(getattr(carla.WeatherParameters, x), name(x)) for x in presets]
+
+def next_weather(self, reverse=False):
+     self._weather_index += -1 if reverse else 1
+     self._weather_index %= len(self._weather_presets)
+     preset = self._weather_presets[self._weather_index]
+     self.hud.notification('Weather: %s' % preset[1])
+     self.player.get_world().set_weather(preset[0])
+
+
+```
+game loop에서 변경할 경우 자연스럽게 변경이 가능합니다.
+
+* 날씨 종류
+
+![image](https://github.com/user-attachments/assets/aaec22e4-4471-4209-8cb9-1d2cedebe16a)
+
+# 카메라 시점 변경
+CameraManager 클래스의 toggle_camera()로 변경이 가능합니다. CameraManager는 world내의 객체로 존재하기 때문에 world 에서 접근해서 변경해줄 수 있습니다.
+
+toggle_camera의 transform_index의 숫자를 고정할 경우 같은 camera 시점으로 계속 고정이 가능합니다.
+
+# 전체적인 코드 변경 사항
+
+* manual_control.py
+  
+  dualControl 추가 (N키 scenario 진입)
+
+  keyBoardControl 수정 (brake 데이터 입력 받기)
+
+  HUD 수정 (mqtt 프로토콜 data 전송, simulation time에 따른 소리 신호 publish)
+
+  ScenarioWorld 추가
+
+  game_loop def 수정 dual (world 클래스 이용) -> keyboard (keyboard 클래스 이용)
+
+* main.py 추가
+* cut_in_and_slow_right.osc 수정
+
+# issue list
+
+* 동기화 이슈
+  CARLA에서는 서버와 client가 병렬적으로 실행되게 됩니다. 그래서 scenario 실행 시 동기화 해주려면 --sync 라는 parameter를 통해 동기화를 해야하는데 
+  제대로 동기화 되지 않았던 문제가 있었습니다.
+
+* map 변경 시 이슈
+  시나리오의 map을 변경하였는데 map 변경은 모두 잘 되지만 Town1,2,3,5,10 의 경우 map을 바꿔도 차선이 2개이기 때문에 scenario 진행 시 cut-in 상황을 연출하기가 
+  불가능 했습니다. 
+  Town12의 경우 map이 매우 커서 manual_control의 load가 되지 않는 문제가 있었습니다.
+
+* record 안되는 이슈
+* scenario 진행 시 generate_traffic.py 실행 불가
+
+
