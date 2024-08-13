@@ -15,7 +15,7 @@
 이 scenario runner은 AVsim manager와의 mqtt 프로토콜을 통해서 실행되고 있는 프로그램입니다.
 
 [AVsim manager](https://github.com/whdtjr/AVsimGUI)의 main GUI를 통해 scenario를 제작하고 해당 scenario에 맞게 수정하였습니다.
-그러나 동기화 문제 실제 지나가는 시간과 CARLA 시뮬레이터 내의 시간이 다르기 때문에 소리를 내는 신호는 AVsim manager에서 보내는 것이 아니라 scenario_runner의 manual_control에서 보내고 있습니다. 
+그러나 동기화 문제 실제 지나가는 시간과 CARLA 시뮬레이터 내의 시간이 다르기 때문에 소리를 내기 위한 신호는 AVsim manager에서 보내는 것이 아니라 scenario_runner의 manual_control에서 보내고 있습니다. 
 
 scenario_runner의 main 함수를 실행하여 AVsim manager의 신호를 기다립니다.
 manager에서 Run을 통해 신호를 받으면 해당 시나리오대로 작동하게 됩니다.
