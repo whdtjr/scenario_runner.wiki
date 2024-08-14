@@ -189,6 +189,19 @@ CARLA에서는 서버와 client가 병렬적으로 실행되게 됩니다. 그�
 |12회|0:38|0:42|2:00|2:15|
 
 --- 표시는 server를 새로 시작했을 때의 표시입니다. 새로 시작하게 되면 대체적으로 시간이 빨라지는 것을 볼 수 있었습니다. 그 이후에는 18~20초 사이로 충돌을 하고 있어서 실제 테스트 시에 알람은 server를 새로 한번 시작하고 시뮬레이션을 한번 시작한 후에 시작하는 것이 좋을 것 같습니다.
+
+```python
+    def publish_data(self, data):
+        self.mq_client.publish("avsim/carla", json.dumps(data))
+        if (self.simulation_time >= 135.0 and self.simulation_time <= 135.5) and self.ring_bell:
+            self.ring_bell = False
+            self.last_published_time = self.simulation_time
+            msg = {'app':'avsim-manager', 'file':'collision_alert_1.mp3', 'volume':0.7}
+            self.mq_client.publish("flame/avsim/mixer/mapi_play", json.dumps(msg),1)
+```
+HUD 클래스 안에 있는 publish_data를 통해 소리 재생 신호를 보내고 있습니다.
+
+
 * map 변경 시 이슈
   
 시나리오의 map을 변경하였는데 map 변경은 모두 잘 되지만 Town1,2,3,5,10 의 경우 map을 바꿔도 차선이 2개이기 때문에 scenario 진행 시 cut-in 상황을 연출하기가 
