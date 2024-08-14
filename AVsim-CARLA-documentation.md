@@ -194,6 +194,7 @@ CARLA에서는 서버와 client가 병렬적으로 실행되게 됩니다. 그�
 시나리오의 map을 변경하였는데 map 변경은 모두 잘 되지만 Town1,2,3,5,10 의 경우 map을 바꿔도 차선이 2개이기 때문에 scenario 진행 시 cut-in 상황을 연출하기가 
 불가능 했습니다. Town12의 경우 map이 매우 커서 manual_control의 load가 되지 않는 문제가 있었습니다.
 
+자세한 정보는 [maps](https://carla.readthedocs.io/en/latest/core_map/)에 있습니다.
 
 
 
