@@ -151,7 +151,7 @@ toggle_camera의 transform_index의 숫자를 고정할 경우 같은 camera 시
 
   keyBoardControl 수정 (brake 데이터 입력 받기)
 
-  HUD 수정 (mqtt 프로토콜 data 전송, simulation time에 따른 소리 신호 publish)
+  HUD 수정 (mqtt 프로토콜 data 전송, simulation time 및 거리에 따른 신호 전달)
 
   ScenarioWorld 추가
 
@@ -188,19 +188,31 @@ CARLA에서는 서버와 client가 병렬적으로 실행되게 됩니다. 그�
 |---|---|---|---|---|
 |12회|0:38|0:42|2:00|2:15|
 
---- 표시는 server를 새로 시작했을 때의 표시입니다. 새로 시작하게 되면 대체적으로 시간이 빨라지는 것을 볼 수 있었습니다. 그 이후에는 18~20초 사이로 충돌을 하고 있어서 실제 테스트 시에 알람은 server를 새로 한번 시작하고 시뮬레이션을 한번 시작한 후에 시작하는 것이 좋을 것 같습니다.
+--- 표시는 server를 새로 시작했을 때의 표시입니다. ~~새로 시작하게 되면 대체적으로 시간이 빨라지는 것을 볼 수 있었습니다. 그 이후에는 18~20초 사이로 충돌을 하고 있어서 실제 테스트 시에 알람은 server를 새로 한번 시작하고 시뮬레이션을 한번 시작한 후에 시작하는 것이 좋을 것 같습니다.~~
 
+시간만으로 충돌 알람을 울리기에는 동기화가 되지 않아서 불안정할 때가 많았기 때문에 거리가 가까워질 경우 알람이 울리도록 변경하였습니다.
+
+시나리오 시작 후 2분 이후로 20m까지 차량이 가까워질 경우 알람이 울리게 됩니다.
 ```python
-    def publish_data(self, data):
-        self.mq_client.publish("avsim/carla", json.dumps(data))
-        if (self.simulation_time >= 137.0 and self.simulation_time <= 137.5) and self.ring_bell:
-            self.ring_bell = False
-            self.last_published_time = self.simulation_time
-            msg = {'app':'avsim-manager', 'file':'collision_alert_1.mp3', 'volume':0.7}
-            self.mq_client.publish("flame/avsim/mixer/mapi_play", json.dumps(msg),1)
+        if len(vehicles) > 1:
+            self._info_text += ['Nearby vehicles:']
+            distance = lambda l: math.sqrt((l.x - t.location.x)**2 + (l.y - t.location.y)**2 + (l.z - t.location.z)**2)
+            vehicles = [(distance(x.get_location()), x) for x in vehicles if x.id != world.player.id]
+            for d, vehicle in sorted(vehicles, key=lambda vehicles: vehicles[0]):
+                if d > 200.0:
+                    break
+                if self.simulation_time >= 120:
+                    if d <= 20 and not self.ring_bell:
+                        self.ring_bell = True
+                        self.last_published_time = self.simulation_time
+                        msg = {'app':'avsim-manager', 'file':'collision_alert_1.mp3', 'volume':0.7}
+                        self.mq_client.publish("flame/avsim/mixer/mapi_play", json.dumps(msg),1)
+                vehicle_type = get_actor_display_name(vehicle, truncate=22)
+                self._info_text.append('% 4dm %s' % (d, vehicle_type))
 ```
-HUD 클래스 안에 있는 publish_data를 통해 소리 재생 신호를 보내고 있습니다.
+~~HUD 클래스 안에 있는 publish_data를 통해 소리 재생 신호를 보내고 있습니다.~~
 
+HUD 클래스 안에 있는 차량 간 distance를 계산 하는 곳에서 신호를 보내고 있습니다.
 
 * map 변경 시 이슈
   
@@ -208,6 +220,5 @@ HUD 클래스 안에 있는 publish_data를 통해 소리 재생 신호를 보�
 불가능 했습니다. Town12의 경우 map이 매우 커서 manual_control의 load가 되지 않는 문제가 있었습니다.
 
 자세한 정보는 [maps](https://carla.readthedocs.io/en/latest/core_map/)에 있습니다.
-
 
 
